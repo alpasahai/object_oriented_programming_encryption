@@ -1,0 +1,451 @@
+#include <iostream>
+#include <vector>
+#include <string>
+#include <random>
+
+//To make the code tider and easier to read
+#include "menu.hpp"
+#include "diamond_grid.hpp"
+#include "message.hpp"
+#include "encryption.hpp"
+
+using namespace std;
+
+//Class that handles the input cleaning and message prep
+class message
+{
+    private:
+    string message_content;
+
+    public:
+    //Constructor that initializes the message content
+    message(const string &input)
+    {
+        message_content = input;
+        remove_spaces();
+
+        //Adding a full stop if there's not one at the end
+        if (message_content.empty() || message_content.back() != '.')
+        {
+            message_content += '.';
+        }
+    }
+
+    //Function to remove spaces from the message content
+    void remove_spaces()
+    {
+        string clean_message;
+    
+        for (char c : message_content)
+        {
+            if (c != ' ')
+            {
+                clean_message += c;
+            }
+        }
+        message_content = clean_message; //Updating the message content
+    }
+
+    //Returning the cleaned message 
+    string get_message_content() const
+    {
+        return message_content;
+    }
+};
+
+//Class that manages the grid and diamond shape
+class diamond_grid
+{
+    private:
+    int size;
+    vector<vector<char>> grid;
+
+    public:
+    //Constructor that intialises the grid
+    diamond_grid(int size) : size(size), grid(size, vector<char>(size, ' ')) {}
+
+    //Getter for the grid cell
+    char get_cell(int row, int column) const
+    {
+        return grid[row][column];
+    }
+
+    //Filling the grid with the message with a diamond pattern
+    void fill_grid(const string &message)
+    {
+        //Variables
+        int n = size;
+        int middle = n/2;
+        int index = 0; //This is the index for the message
+
+        //Looping through the diamond pattern
+        for (int layer = 0; layer <= middle && index < message.size(); layer++)
+        {
+
+            //Top left to top
+            int row = middle;
+            int column = layer;
+            while(row >= layer && column <= middle && index < message.size())
+            {
+                grid[row][column] = message[index++];
+                row--;
+                column++;
+            }
+
+            //Top of top right
+            row = layer + 1;
+            column = middle + 1;
+            while(row <= middle && column <= n - layer - 1 && index < message.size())
+            {
+                grid[row][column] = message[index++];
+                row++;
+                column++;
+            }
+
+            //Bottom right to bottom
+            row = middle + 1;
+            column = n - layer - 2;
+            while(row <= n - layer - 1 && column >= middle && index < message.size())
+            {
+                grid[row][column] = message[index++];
+                row++;
+                column--;
+            }
+
+            //Bottom to bottom left
+            row = n - layer - 2;
+            column = middle - 1;
+            while (row >= middle + 1 && column >= layer && index < message.size())
+            {
+                grid[row][column] = message[index++];
+                row--;
+                column--;
+            }
+
+            //This helps to show the grid after each diamond layer
+            cout << "GRID AFTER LAYER: " << layer + 1 << ":" << endl;
+            display_grid();
+        }
+    }
+
+    //Filling the remaining cells
+    void fill_random()
+    {
+        //Used for generating random letters
+        random_device rd;
+        mt19937 gen(rd());
+        uniform_int_distribution<> dis(0, 25);
+
+        for(int i = 0;  i < size; i++)
+        {
+            for(int j = 0; j < size; j++)
+            {
+                if(grid[i][j] == ' ')
+                {
+                    grid[i][j] = 'A' + dis(gen);
+                } 
+            }
+        }
+    }
+
+    //Fills the grid column-by-column with given string
+    void fill_column_major(const string &message)
+    {
+        int index = 0;
+        for (int j = 0; j < size; j++)
+        {
+            for (int i = 0; i < size; i++)
+            {
+                if(index < message.size())
+                {
+                    grid[i][j] = message[index++];
+                }
+            }
+        }
+    }
+
+    //Reading the grid column-wise
+    string read_column_major() const
+    {
+        string result;
+        for (int j = 0; j < size; j++)
+        {
+            for(int i = 0; i < size; i++)
+            {
+                result += grid[i][j];
+            }
+        }
+        return result;
+    }
+
+    //Calculating the grid size based on the message length
+    static int grid_size_calculations(int message_length)
+    {
+        int size = 3; //Minimum size
+        while (size * size / 2 + 1 < message_length)
+        {
+            size += 2; //Increase by 2 to keep it odd
+        }
+        return size;
+    }
+
+    //Displaying the grid
+    void display_grid() const
+    {
+        //Aesthetically pleasing output
+        cout << " +" << string(size * 4 - 1, '-') << "+ " << endl;
+
+        for (int i = 0; i < size; i++)
+        {
+            //cout << i << " |";
+            for (int j = 0; j < size; j++)
+            {
+                cout << " " << grid[i][j] << " |";
+            }
+            cout << endl;
+
+            //Print row separator
+            cout << " +" << string(size * 4 - 1, '-') << "+ " << endl;
+        }
+    }
+};
+
+//Class that handles the encryption, decryption and the multirounds of logic
+class encryption
+{
+    private:
+    int rounds;
+
+    public:
+    //Constructor that initializes the number of rounds
+    encryption(int rounds) : rounds(rounds) {}
+
+    //Encrypts the message
+    string encrypt_message(const string &message, int grid_size)
+    {
+        diamond_grid grid(grid_size);
+        grid.fill_grid(message);
+        grid.fill_random();
+
+        //Displaying the grid
+        cout << "Encryption Grid: " << endl;
+        grid.display_grid();
+
+        return grid.read_column_major();
+    }
+
+    //Decrypts the message - this will the reverse of the encryption
+    string decrypt_message(const string &encrypted_message, int grid_size, int original_length)
+    {
+        //This will fill the grid with the encrypted message (col by col)
+        //and then the message will be read in a diamond pattern
+
+        diamond_grid grid(grid_size);
+
+        //Filling the grid column-by-column
+        grid.fill_column_major(encrypted_message);
+
+        //Reading the message in diamond order
+        string decrypted_message;
+        int n = grid_size;
+        int middle = n/2;
+        int index = 0;
+
+        for (int layer = 0; layer <= middle; layer++)
+        {
+            //Top left to top
+            int row = middle;
+            int column = layer;
+            while(row >= layer && column <= middle && decrypted_message.size() < original_length)
+            {
+                decrypted_message += grid.get_cell(row, column);
+                row--;
+                column++;
+            }
+
+            //Top to top right
+            row = layer + 1;
+            column = middle + 1;
+
+            while(row <= middle && column <= n - layer - 1 && decrypted_message.size() < original_length)
+            {
+                decrypted_message += grid.get_cell(row, column);
+                row++;
+                column++;
+
+            }
+
+            //Bottom right to botton
+            row = middle + 1;
+            column = n - layer - 2;
+            while(row <= n - layer - 1 && column >= middle && decrypted_message.size() < original_length)
+            {
+                decrypted_message += grid.get_cell(row, column);
+                row++;
+                column--;
+            }
+
+            //Bottom to bottom lefyt
+            row = n - layer - 2;
+            column = middle - 1;
+            while (row >= middle + 1 && column >= layer && decrypted_message.size() < original_length)
+            {
+                decrypted_message += grid.get_cell(row, column);
+                row--;
+                column--;
+            }
+        }
+        return decrypted_message;
+    }
+
+    string multi_round_encrypt(const string &message, int grid_size)
+    {
+        string temp = message;
+        for (int i = 0; i < rounds; i++)
+        {
+            temp = encrypt_message(temp, grid_size);
+        }
+        return temp;
+    }
+
+    string multi_round_decrypt(const string &encrypted_message, int grid_size, int original_length)
+    {
+        string temp = encrypted_message;
+        for (int i = 0; i < rounds; i++)
+        {
+            //temp = decrypt_message(temp, grid_size, original_length);
+            //For all but the last round, use the full grid length
+            int length = (i == rounds - 1) ? original_length : grid_size * grid_size;
+            temp = decrypt_message(temp, grid_size, length);
+        }
+        return temp;
+    }
+};
+
+int main()
+{
+    menu main_menu;
+    main_menu.display_main_menu();
+   
+    return 0;
+}
+
+//ENCRYPTION - decrypt function
+    // diamond_grid grid(grid_size);
+
+    // //Filling the grid column-by-column
+    // grid.fill_column_major(encrypted_message);
+
+    // //Reading the message in diamond order
+    // string decrypted_message;
+    // int n = grid_size;
+    // int middle = n/2;
+    // int index = 0;
+
+    // for (int layer = 0; layer <= middle; layer++)
+    // {
+    //     //Top left to top
+    //     int row = middle;
+    //     int column = layer;
+    //     while(row >= layer && column <= middle && decrypted_message.size() < length)
+    //     {
+    //         decrypted_message += grid.get_cell(row, column);
+    //         row--;
+    //         column++;
+    //     }
+
+    //     //Top to top right
+    //     row = layer + 1;
+    //     column = middle + 1;
+
+    //     while(row <= middle && column <= n - layer - 1 && decrypted_message.size() < length)
+    //     {
+    //         decrypted_message += grid.get_cell(row, column);
+    //         row++;
+    //         column++;
+
+    //     }
+
+    //     //Bottom right to botton
+    //     row = middle + 1;
+    //     column = n - layer - 2;
+    //     while(row <= n - layer - 1 && column >= middle && decrypted_message.size() < length)
+    //     {
+    //         decrypted_message += grid.get_cell(row, column);
+    //         row++;
+    //         column--;
+    //     }
+
+    //     //Bottom to bottom lefyt
+    //     row = n - layer - 2;
+    //     column = middle - 1;
+    //     while (row >= middle + 1 && column >= layer && decrypted_message.size() < length)
+    //     {
+    //         decrypted_message += grid.get_cell(row, column);
+    //         row--;
+    //         column--;
+    //     }
+    // }
+    // return decrypted_message;
+
+    // //Filling the grid with the message with a diamond pattern
+// void diamond_grid::fill_grid(const string &message)
+// {
+//     //Variables
+//     int n = size;
+//     int middle = n/2;
+//     int index = 0; //This is the index for the message
+
+//     for (int i = 0; i < size; i++)
+//     for (int j = 0; j < size; j++)
+//         grid[i][j] = ' ';
+
+//     //Looping through the diamond pattern
+//     for (int layer = 0; layer <= middle && index < size * size; layer++)
+//     {
+
+//         //Top left to top
+//         int row = middle;
+//         int column = layer;
+//         while(row >= layer && column <= middle && index < size * size)
+//         {
+//             grid[row][column] = message[index++];
+//             row--;
+//             column++;
+//         }
+
+//         //Top of top right
+//         row = layer + 1;
+//         column = middle + 1;
+//         while(row <= middle && column <= n - layer - 1 && index < size * size)
+//         {
+//             grid[row][column] = message[index++];
+//             row++;
+//             column++;
+//         }
+
+//         //Bottom right to bottom
+//         row = middle + 1;
+//         column = n - layer - 2;
+//         while(row <= n - layer - 1 && column >= middle && index < size * size)
+//         {
+//             grid[row][column] = message[index++];
+//             row++;
+//             column--;
+//         }
+
+//         //Bottom to bottom left
+//         row = n - layer - 2;
+//         column = middle - 1;
+//         while (row >= middle + 1 && column >= layer && index < size * size)
+//         {
+//             grid[row][column] = message[index++];
+//             row--;
+//             column--;
+//         }
+
+//         //This helps to show the grid after each diamond layer
+//         cout << "GRID AFTER LAYER: " << layer + 1 << ":" << endl;
+//         display_grid();
+//     }
+// }

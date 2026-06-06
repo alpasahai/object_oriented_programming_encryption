@@ -1,0 +1,76 @@
+    //TESTING:
+    // Example message and grid size
+    // string input = "GENERAL TSO NEEDS CHICKEN NOW";
+    // int rounds = 1;
+
+    // Prepare message (removes spaces, adds full stop)
+    //message msg(input);
+    //string cleaned = msg.get_message_content();
+
+    // cout << "Original:   " << cleaned << endl;
+    // cout << "Cleaned length: " << cleaned.size() << endl;
+
+    //Calculate grid size
+    // int grid_size = diamond_grid::grid_size_calculations(cleaned.size());
+    // cout << "Auto-selected grid size: \n" << grid_size << "x" << grid_size << endl;
+
+    //Multi-round encryption
+    // encryption enc(rounds);
+    // string encrypted = enc.multi_round_encrypt(cleaned, grid_size);
+    // cout << "\nEncrypted:  " << encrypted << endl;
+
+    //Multi-round decryption
+    // string decrypted = enc.multi_round_decrypt(encrypted, grid_size, cleaned.size());
+    // decrypted = decrypted.substr(0, cleaned.size());
+    // cout << "\nDecrypted:  " << decrypted << endl;
+    // cout << "Decrypted length: " << decrypted.size() << endl;
+
+    // // Encrypt
+    // encryption enc(rounds);
+    // string encrypted = enc.encrypt_message(cleaned, grid_size);
+
+    // // Decrypt
+    // string decrypted = enc.decrypt_message(encrypted, grid_size, cleaned.size());
+    // // Trim to original message length
+    // decrypted = decrypted.substr(0, cleaned.size());
+    // cout << "\nDecrypted:  " << decrypted << endl;
+    // cout << "Decrypted length: " << decrypted.size() << endl;
+
+
+//GOOD TESTER:
+   // //Variables and Initialization
+    // string users_input;
+    // cout << "Welcome to the Diamond Encryption Program!" << endl;
+    // cout << "What's the message you want to encrypt? "; //GENERAL TSO NEEDS CHICKEN NOW
+    // getline(cin >> ws, users_input);
+
+    // int rounds;
+    // cout << "How many rounds of encryption do you want to perform? (1-10): ";
+    // cin >> rounds;
+    // if (rounds < 1 || rounds > 10)
+    // {
+    //     cout << "Invalid input. Please enter a number between 1 and 10." << endl;
+    //     return 1;
+    // }
+
+    // //Encryption and Decryption Process
+    
+    // //Preparing message
+    // message users_message(users_input);
+    // string cleaned_message = users_message.get_message_content();
+    // cout << "\nOriginal:   " << cleaned_message << endl;
+    // cout << "\nCleaned length:" << cleaned_message.size() << endl;
+
+    // //Calculating the grid size
+    // int grid_size = diamond_grid::grid_size_calculations(cleaned_message.size());
+    // cout << "\nAutomatically calculated grid size is:" << grid_size << "x" << grid_size << "\n" << endl;
+
+    // //Multi-round encryption
+    // encryption enc(rounds);
+    // string encrypted = enc.multi_round_encrypt(cleaned_message, grid_size);
+    // cout << "\nEncrypted:  " << encrypted << endl;
+
+    // //Multi-round decryption
+    // string decrypted = enc.multi_round_decrypt(encrypted, grid_size, cleaned_message.size());
+    // cout << "\nDecrypted:  " << decrypted << endl;
+    // cout << "\nDecrypted length: " << decrypted.size() << endl;
